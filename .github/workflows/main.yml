@@ -76,36 +76,42 @@ jobs:
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           DB_HOST: ${{ secrets.DB_HOST }}
           DB_PORT: ${{ secrets.DB_PORT }}
-        script: |
-          set -e
-          mkdir -p ~/foodgram/infra
-          umask 077
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          envs: DOCKER_USERNAME,SECRET_KEY,DEBUG,ALLOWED_HOSTS,USE_POSTGRES,POSTGRES_DB,POSTGRES_USER,POSTGRES_PASSWORD,DB_HOST,DB_PORT
+          script: |
+            set -e
+            mkdir -p ~/foodgram/infra
+            umask 077
 
-          python3 - << 'PY'
-          import os, pathlib
+            python3 - << 'PY'
+            import os, pathlib
 
-          env_path = pathlib.Path.home() / "foodgram" / ".env"
-          keys = [
-              "SECRET_KEY",
-              "DEBUG",
-              "ALLOWED_HOSTS",
-              "USE_POSTGRES",
-              "POSTGRES_DB",
-              "POSTGRES_USER",
-              "POSTGRES_PASSWORD",
-              "DB_HOST",
-              "DB_PORT",
-          ]
-          lines = []
-          for key in keys:
-              val = os.environ.get(key, "").replace("\r", "").replace("\n", "")
-              lines.append(f"{key}={val}")
-          env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-          PY
+            env_path = pathlib.Path.home() / "foodgram" / ".env"
+            keys = [
+                "SECRET_KEY",
+                "DEBUG",
+                "ALLOWED_HOSTS",
+                "USE_POSTGRES",
+                "POSTGRES_DB",
+                "POSTGRES_USER",
+                "POSTGRES_PASSWORD",
+                "DB_HOST",
+                "DB_PORT",
+            ]
+            lines = []
+            for key in keys:
+                val = os.environ.get(key, "").replace("\r", "").replace("\n", "")
+                lines.append(f"{key}={val}")
+            env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            PY
 
-          cd ~/foodgram/infra
-          DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env pull
-          DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env down --remove-orphans
-          DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env up -d
-          DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env exec -T backend python manage.py migrate --noinput
-          DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env exec -T backend python manage.py collectstatic --noinput
+            cd ~/foodgram/infra
+            DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env pull
+            DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env down --remove-orphans
+            DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env up -d
+            DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env exec -T backend python manage.py migrate --noinput
+            DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env exec -T backend python manage.py collectstatic --noinput
