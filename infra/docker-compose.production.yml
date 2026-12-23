@@ -37,7 +37,7 @@ services:
       - frontend_build:/app/result_build
     command: >
       sh -c "rm -rf /app/result_build/* /app/result_build/.[!.]* 2>/dev/null || true;
-             cp -r /app/result_build/. /app/result_build/ 2>/dev/null || true"
+             cp -r /app/build/. /app/result_build/"
 
   nginx:
     image: nginx:1.25.4-alpine
@@ -53,3 +53,4 @@ services:
       - static_volume:/var/html/static/
       - media_volume:/var/html/media/
     restart: unless-stopped
+    
