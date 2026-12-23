@@ -1,11 +1,20 @@
-FROM node:21-alpine AS build
-WORKDIR /app
-COPY package*.json ./
-RUN npm install --legacy-peer-deps
-COPY . ./
-RUN npm run build
+FROM python:3.11-slim
 
-FROM alpine:3.19
 WORKDIR /app
-RUN mkdir -p /app/result_build
-COPY --from=build /app/build/. /app/result_build/
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq-dev gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+RUN mkdir -p /app/collected_static /app/media
+
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "3", "foodgram.wsgi:application"]
