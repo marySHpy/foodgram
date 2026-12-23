@@ -72,6 +72,7 @@ jobs:
           SECRET_KEY: ${{ secrets.SECRET_KEY }}
           DEBUG: ${{ secrets.DEBUG }}
           ALLOWED_HOSTS: ${{ secrets.ALLOWED_HOSTS }}
+          CSRF_TRUSTED_ORIGINS: ${{ secrets.CSRF_TRUSTED_ORIGINS }}
           USE_POSTGRES: ${{ secrets.USE_POSTGRES }}
           POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
           POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
@@ -83,7 +84,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           passphrase: ${{ secrets.SSH_PASSPHRASE }}
-          envs: DOCKER_USERNAME,SECRET_KEY,DEBUG,ALLOWED_HOSTS,USE_POSTGRES,POSTGRES_DB,POSTGRES_USER,POSTGRES_PASSWORD,DB_HOST,DB_PORT
+          envs: DOCKER_USERNAME,SECRET_KEY,DEBUG,ALLOWED_HOSTS,CSRF_TRUSTED_ORIGINS,USE_POSTGRES,POSTGRES_DB,POSTGRES_USER,POSTGRES_PASSWORD,DB_HOST,DB_PORT
           script: |
             set -e
             mkdir -p ~/foodgram/infra
@@ -93,10 +94,15 @@ jobs:
             import os, pathlib
 
             env_path = pathlib.Path.home() / "foodgram" / ".env"
+            defaults = {
+                "ALLOWED_HOSTS": "89.169.137.117,localhost,127.0.0.1,backend",
+                "CSRF_TRUSTED_ORIGINS": "http://89.169.137.117,http://localhost,http://127.0.0.1",
+            }
             keys = [
                 "SECRET_KEY",
                 "DEBUG",
                 "ALLOWED_HOSTS",
+                "CSRF_TRUSTED_ORIGINS",
                 "USE_POSTGRES",
                 "POSTGRES_DB",
                 "POSTGRES_USER",
@@ -106,7 +112,9 @@ jobs:
             ]
             lines = []
             for key in keys:
-                val = os.environ.get(key, "").replace("\r", "").replace("\n", "")
+                raw = os.environ.get(key, "")
+                val = raw.strip() or defaults.get(key, "")
+                val = val.replace("\r", "").replace("\n", "")
                 lines.append(f"{key}={val}")
             env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
             PY
@@ -117,3 +125,4 @@ jobs:
             DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env up -d
             DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env exec -T backend python manage.py migrate --noinput
             DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env exec -T backend python manage.py collectstatic --noinput
+            DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env exec -T backend python manage.py load_ingredients || true
