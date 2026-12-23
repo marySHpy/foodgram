@@ -13,17 +13,19 @@ SECRET_KEY = os.getenv(
 
 DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '*').split(',')
+raw_hosts = os.getenv(
+    "ALLOWED_HOSTS",
+    "89.169.137.117,localhost,127.0.0.1,backend",
+)
+ALLOWED_HOSTS = [host.strip() for host in raw_hosts.split(",") if host.strip()]
 
-_EXTRA_CSRF_ORIGINS = [
-    origin.strip()
-    for origin in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',')
-    if origin.strip()
-]
 CSRF_TRUSTED_ORIGINS = [
-    'http://localhost',
-    'http://127.0.0.1',
-    *_EXTRA_CSRF_ORIGINS,
+    origin.strip()
+    for origin in os.getenv(
+        "CSRF_TRUSTED_ORIGINS",
+        "http://89.169.137.117,http://localhost,http://127.0.0.1",
+    ).split(",")
+    if origin.strip()
 ]
 
 INSTALLED_APPS = [

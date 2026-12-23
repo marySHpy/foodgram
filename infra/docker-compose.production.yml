@@ -35,6 +35,9 @@ services:
     container_name: foodgram-front
     volumes:
       - frontend_build:/app/result_build
+    command: >
+      sh -c "rm -rf /app/result_build/* /app/result_build/.[!.]* 2>/dev/null || true;
+             cp -r /app/result_build/. /app/result_build/ 2>/dev/null || true"
 
   nginx:
     image: nginx:1.25.4-alpine
