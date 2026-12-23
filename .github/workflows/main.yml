@@ -24,7 +24,7 @@ jobs:
       - name: Build and push backend
         uses: docker/build-push-action@v6
         with:
-          context: ./backend
+          context: .
           file: ./backend/Dockerfile
           push: true
           tags: ${{ secrets.DOCKER_USERNAME }}/foodgram-backend:latest
@@ -44,14 +44,14 @@ jobs:
       - name: Checkout infra files
         uses: actions/checkout@v4
 
-      - name: Ensure remote infra directory exists
+      - name: Ensure remote directories exist
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           passphrase: ${{ secrets.SSH_PASSPHRASE }}
-          script: mkdir -p ~/foodgram/infra
+          script: mkdir -p ~/foodgram/infra ~/foodgram/data
 
       - name: Copy compose and nginx config
         uses: appleboy/scp-action@v0.1.7
@@ -63,6 +63,18 @@ jobs:
           rm: false
           source: "infra/docker-compose.production.yml,infra/nginx.conf"
           target: "~/foodgram/infra"
+          strip_components: 1
+
+      - name: Copy ingredients data
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          rm: false
+          source: "data/ingredients.json"
+          target: "~/foodgram/data"
           strip_components: 1
 
       - name: Generate .env and deploy on server
@@ -123,6 +135,12 @@ jobs:
             DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env pull
             DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env down --remove-orphans
             DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env up -d
+
+            if [ -f ~/foodgram/data/ingredients.json ]; then
+              docker exec foodgram-back mkdir -p /data
+              docker cp ~/foodgram/data/ingredients.json foodgram-back:/data/ingredients.json
+            fi
+
             DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env exec -T backend python manage.py migrate --noinput
             DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env exec -T backend python manage.py collectstatic --noinput
             DOCKER_USERNAME="${DOCKER_USERNAME}" docker compose -f docker-compose.production.yml --env-file ../.env exec -T backend python manage.py load_ingredients || true

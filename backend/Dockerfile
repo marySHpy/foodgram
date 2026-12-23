@@ -14,6 +14,7 @@ RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+COPY data/ingredients.json /data/ingredients.json
 
 RUN mkdir -p /app/collected_static /app/media
 
