@@ -44,6 +44,7 @@ services:
     container_name: foodgram-proxy
     ports:
       - "80:80"
+      - "443:443"
     depends_on:
       - backend
       - frontend
@@ -52,4 +53,5 @@ services:
       - frontend_build:/usr/share/nginx/html/
       - static_volume:/var/html/static/
       - media_volume:/var/html/media/
+      - /etc/letsencrypt:/etc/letsencrypt:ro
     restart: unless-stopped
